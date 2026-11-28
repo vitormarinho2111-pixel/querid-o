@@ -11,10 +11,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('Bot Online 24/7\n');
 });
-server.listen(process.env.PORT || 3000);
+server.listen(process.env.PORT || 3000, () => console.log('Servidor HTTP ativo'));
 
 const TOKEN = process.env.DISCORD_TOKEN;
-const CANAL_VOZ_ID = 'COLE_AQUI_O_ID_DO_CANAL_DE_VOZ';
+const CANAL_VOZ_ID = '1445838749845029087';
 
 setInterval(() => {
     if (process.env.RENDER_EXTERNAL_URL) {
@@ -25,7 +25,10 @@ setInterval(() => {
 function conectarCanal() {
     try {
         const channel = client.channels.cache.get(CANAL_VOZ_ID);
-        if (!channel) return;
+        if (!channel) {
+            console.log('[AVISO] Canal não encontrado! Verifique se o bot está no servidor e tem permissão de Ver Canal.');
+            return;
+        }
 
         const connection = joinVoiceChannel({
             channelId: channel.id,
@@ -35,12 +38,15 @@ function conectarCanal() {
             selfMute: false
         });
 
+        console.log(`[CALL] Conectado em: ${channel.name}`);
+
         connection.on('stateChange', (oldState, newState) => {
             if (newState.status === VoiceConnectionStatus.Disconnected) {
                 setTimeout(() => conectarCanal(), 1000);
             }
         });
-    } catch {
+    } catch (error) {
+        console.error('[ERRO CALL]:', error);
         setTimeout(() => conectarCanal(), 5000);
     }
 }

@@ -20,7 +20,6 @@ const SOUND_ID = '1576315120273858602';
 let spamInterval = null;
 let connection = null;
 
-// Keep-alive 24/7 para a Render não hibernar
 setInterval(() => {
     if (process.env.RENDER_EXTERNAL_URL) {
         https.get(process.env.RENDER_EXTERNAL_URL).on('error', () => {});
@@ -40,10 +39,7 @@ async function tocarEfeitoSonoro() {
 async function conectarCanal() {
     try {
         const channel = client.channels.cache.get(CANAL_VOZ_ID);
-        if (!channel) {
-            console.log('[AVISO] Canal não encontrado.');
-            return;
-        }
+        if (!channel) return;
 
         if (connection) {
             try { connection.destroy(); } catch {}
@@ -81,11 +77,9 @@ async function conectarCanal() {
     }
 }
 
-// Vigia a cada 15 segundos se o bot saiu da call e puxa de volta na hora
 setInterval(() => {
     const channel = client.channels.cache.get(CANAL_VOZ_ID);
     if (channel && !channel.members.has(client.user.id)) {
-        console.log('[RECONEXÃO] Bot fora da call, voltando...');
         conectarCanal();
     }
 }, 15000);
@@ -97,3 +91,8 @@ client.on('voiceStateUpdate', (oldState, newState) => {
 });
 
 client.once('clientReady', () => {
+    console.log(`Online: ${client.user.tag}`);
+    conectarCanal();
+});
+
+client.login(TOKEN);

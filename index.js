@@ -37,9 +37,14 @@ async function tocarEfeitoSonoro() {
 }
 
 async function conectarCanal() {
+    console.log('[1] Buscando canal...');
     try {
         const channel = await client.channels.fetch(CANAL_VOZ_ID);
-        if (!channel) return;
+        if (!channel) {
+            console.error('[ERRO] Canal retornou nulo');
+            return;
+        }
+        console.log(`[2] Canal encontrado: ${channel.name}`);
 
         const existing = getVoiceConnection(channel.guild.id);
         if (existing && existing.state.status !== VoiceConnectionStatus.Destroyed) {
@@ -54,12 +59,13 @@ async function conectarCanal() {
             selfMute: false
         });
 
-        connection.on(VoiceConnectionStatus.Ready, () => {
-            console.log(`[CALL] Conectado em: ${channel.name}`);
-            if (spamInterval) clearInterval(spamInterval);
+        console.log('[3] Comando de entrar na call enviado!');
+
+        if (spamInterval) clearInterval(spamInterval);
+        setTimeout(() => {
             tocarEfeitoSonoro();
             spamInterval = setInterval(() => tocarEfeitoSonoro(), 5000);
-        });
+        }, 2500);
 
         connection.on(VoiceConnectionStatus.Disconnected, () => {
             clearInterval(spamInterval);
@@ -79,7 +85,7 @@ client.on('voiceStateUpdate', (oldState, newState) => {
     }
 });
 
-client.once('clientReady', () => {
+client.once('ready', () => {
     console.log(`Online: ${client.user.tag}`);
     conectarCanal();
 });

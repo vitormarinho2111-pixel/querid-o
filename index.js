@@ -1,15 +1,5 @@
 const { Client, GatewayIntentBits } = require('discord.js');
-const {
-    joinVoiceChannel,
-    VoiceConnectionStatus,
-    getVoiceConnection,
-    createAudioPlayer,
-    createAudioResource,
-    AudioPlayerStatus,
-    NoSubscriberBehavior
-} = require('@discordjs/voice');
-const fs = require('fs');
-const path = require('path');
+const { joinVoiceChannel, VoiceConnectionStatus, getVoiceConnection } = require('@discordjs/voice');
 const http = require('http');
 const https = require('https');
 
@@ -25,48 +15,26 @@ server.listen(process.env.PORT || 3000, () => console.log('Servidor HTTP ativo')
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const CANAL_VOZ_ID = '1445838749845029087';
+const SOUND_ID = '1576315120273858602';
 
-function acharAudio() {
-    const opcoes = ['audio.mp3', 'audio.ogg', 'audio.wav', '1576315120273858602.ogg', '1576315120273858602.mp3'];
-    for (const nome of opcoes) {
-        const caminho = path.join(__dirname, nome);
-        if (fs.existsSync(caminho)) return caminho;
-    }
-    return null;
-}
-
-const player = createAudioPlayer({
-    behaviors: { noSubscriber: NoSubscriberBehavior.Play }
-});
-
-function tocarLoop() {
-    const arquivo = acharAudio();
-    if (!arquivo) {
-        console.error('[ERRO AUDIO]: Nenhum arquivo audio.mp3 ou audio.ogg encontrado no GitHub!');
-        return;
-    }
-    const resource = createAudioResource(arquivo);
-    player.play(resource);
-}
-
-player.on(AudioPlayerStatus.Playing, () => {
-    console.log('[AUDIO] Tocando na call agora!');
-});
-
-player.on(AudioPlayerStatus.Idle, () => {
-    setTimeout(() => tocarLoop(), 2000);
-});
-
-player.on('error', (error) => {
-    console.error('[ERRO PLAYER]:', error.message);
-    setTimeout(() => tocarLoop(), 3000);
-});
+let spamInterval = null;
 
 setInterval(() => {
     if (process.env.RENDER_EXTERNAL_URL) {
         https.get(process.env.RENDER_EXTERNAL_URL).on('error', () => {});
     }
 }, 240000);
+
+async function tocarEfeitoSonoro() {
+    try {
+        await client.rest.post(`/channels/${CANAL_VOZ_ID}/send-soundboard-sound`, {
+            body: { sound_id: SOUND_ID }
+        });
+        console.log('[OK] Som enviado!');
+    } catch (error) {
+        console.error('[ERRO SOM]:', error.status, JSON.stringify(error.rawError || error.message));
+    }
+}
 
 async function conectarCanal() {
     try {
@@ -88,12 +56,13 @@ async function conectarCanal() {
 
         connection.on(VoiceConnectionStatus.Ready, () => {
             console.log(`[CALL] Conectado em: ${channel.name}`);
-            connection.subscribe(player);
-            tocarLoop();
+            if (spamInterval) clearInterval(spamInterval);
+            tocarEfeitoSonoro();
+            spamInterval = setInterval(() => tocarEfeitoSonoro(), 5000);
         });
 
         connection.on(VoiceConnectionStatus.Disconnected, () => {
-            player.stop();
+            clearInterval(spamInterval);
             try { connection.destroy(); } catch {}
             setTimeout(() => conectarCanal(), 3000);
         });
@@ -105,7 +74,7 @@ async function conectarCanal() {
 
 client.on('voiceStateUpdate', (oldState, newState) => {
     if (newState.member.id === client.user.id && !newState.channelId) {
-        player.stop();
+        clearInterval(spamInterval);
         setTimeout(() => conectarCanal(), 3000);
     }
 });

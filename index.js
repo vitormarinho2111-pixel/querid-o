@@ -14,8 +14,8 @@ const server = http.createServer((req, res) => {
 server.listen(process.env.PORT || 3000);
 
 const TOKEN = process.env.DISCORD_TOKEN;
-const CANAL_VOZ_ID = '1445838749845029087';
-const SOUND_ID = '1576315120273858602';
+const CANAL_VOZ_ID = '1576315120273858602';
+const SOUND_ID = '1569487154910994524';
 
 let spamInterval = null;
 

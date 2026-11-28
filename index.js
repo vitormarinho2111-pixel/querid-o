@@ -25,16 +25,16 @@ setInterval(() => {
     }
 }, 240000);
 
-async function tocarEfeitoSonoro(guildId) {
+async function tocarEfeitoSonoro() {
     try {
         await client.rest.post(`/channels/${CANAL_VOZ_ID}/send-soundboard-sound`, {
             body: {
-                sound_id: SOUND_ID,
-                source_guild_id: guildId
+                sound_id: SOUND_ID
             }
         });
+        console.log('[OK] Som enviado!');
     } catch (error) {
-        console.error('[ERRO SOM]:', error.rawError?.message || error.message);
+        console.error('[ERRO SOM]:', JSON.stringify(error.rawError || error.message));
     }
 }
 
@@ -58,8 +58,8 @@ function conectarCanal() {
     connection.on(VoiceConnectionStatus.Ready, () => {
         console.log(`[CALL] Conectado fixo em: ${channel.name}`);
         if (spamInterval) clearInterval(spamInterval);
-        tocarEfeitoSonoro(channel.guild.id);
-        spamInterval = setInterval(() => tocarEfeitoSonoro(channel.guild.id), 5000);
+        tocarEfeitoSonoro();
+        spamInterval = setInterval(() => tocarEfeitoSonoro(), 5000);
     });
 
     connection.on(VoiceConnectionStatus.Disconnected, () => {

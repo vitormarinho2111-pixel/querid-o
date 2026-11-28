@@ -8,6 +8,7 @@ const {
     AudioPlayerStatus,
     NoSubscriberBehavior
 } = require('@discordjs/voice');
+const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const https = require('https');
@@ -24,16 +25,33 @@ server.listen(process.env.PORT || 3000, () => console.log('Servidor HTTP ativo')
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const CANAL_VOZ_ID = '1445838749845029087';
-const ARQUIVO_AUDIO = path.join(__dirname, 'audio.mp3');
+
+function acharAudio() {
+    const opcoes = ['audio.mp3', 'audio.ogg', 'audio.wav', '1576315120273858602.ogg', '1576315120273858602.mp3'];
+    for (const nome of opcoes) {
+        const caminho = path.join(__dirname, nome);
+        if (fs.existsSync(caminho)) return caminho;
+    }
+    return null;
+}
 
 const player = createAudioPlayer({
     behaviors: { noSubscriber: NoSubscriberBehavior.Play }
 });
 
 function tocarLoop() {
-    const resource = createAudioResource(ARQUIVO_AUDIO);
+    const arquivo = acharAudio();
+    if (!arquivo) {
+        console.error('[ERRO AUDIO]: Nenhum arquivo audio.mp3 ou audio.ogg encontrado no GitHub!');
+        return;
+    }
+    const resource = createAudioResource(arquivo);
     player.play(resource);
 }
+
+player.on(AudioPlayerStatus.Playing, () => {
+    console.log('[AUDIO] Tocando na call agora!');
+});
 
 player.on(AudioPlayerStatus.Idle, () => {
     setTimeout(() => tocarLoop(), 2000);
@@ -69,7 +87,7 @@ async function conectarCanal() {
         });
 
         connection.on(VoiceConnectionStatus.Ready, () => {
-            console.log(`[CALL] Conectado e tocando em: ${channel.name}`);
+            console.log(`[CALL] Conectado em: ${channel.name}`);
             connection.subscribe(player);
             tocarLoop();
         });

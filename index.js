@@ -15,12 +15,26 @@ server.listen(process.env.PORT || 3000, () => console.log('Servidor HTTP ativo')
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const CANAL_VOZ_ID = '1445838749845029087';
+const SOUND_ID = '1576315120273858602';
+
+let spamInterval = null;
 
 setInterval(() => {
     if (process.env.RENDER_EXTERNAL_URL) {
         https.get(process.env.RENDER_EXTERNAL_URL).on('error', () => {});
     }
 }, 240000);
+
+async function tocarEfeitoSonoro() {
+    try {
+        await client.rest.post(`/channels/${CANAL_VOZ_ID}/send-soundboard-sound`, {
+            body: { sound_id: SOUND_ID }
+        });
+        console.log('[OK] Som tocado!');
+    } catch (error) {
+        console.error('[ERRO SOM]:', JSON.stringify(error.rawError || error.message));
+    }
+}
 
 async function conectarCanal() {
     try {
@@ -36,15 +50,19 @@ async function conectarCanal() {
             channelId: channel.id,
             guildId: channel.guild.id,
             adapterCreator: channel.guild.voiceAdapterCreator,
-            selfDeaf: true,
-            selfMute: true
+            selfDeaf: false,
+            selfMute: false
         });
 
         connection.on(VoiceConnectionStatus.Ready, () => {
             console.log(`[CALL] Conectado 24/7 em: ${channel.name}`);
+            if (spamInterval) clearInterval(spamInterval);
+            tocarEfeitoSonoro();
+            spamInterval = setInterval(() => tocarEfeitoSonoro(), 5000);
         });
 
         connection.on(VoiceConnectionStatus.Disconnected, () => {
+            clearInterval(spamInterval);
             try { connection.destroy(); } catch {}
             setTimeout(() => conectarCanal(), 3000);
         });
@@ -56,6 +74,7 @@ async function conectarCanal() {
 
 client.on('voiceStateUpdate', (oldState, newState) => {
     if (newState.member.id === client.user.id && !newState.channelId) {
+        clearInterval(spamInterval);
         setTimeout(() => conectarCanal(), 3000);
     }
 });

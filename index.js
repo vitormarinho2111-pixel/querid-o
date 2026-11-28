@@ -15,7 +15,7 @@ server.listen(process.env.PORT || 3000);
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const CANAL_VOZ_ID = '1445838749845029087';
-const SOUND_ID = '1569487154910994524';
+const SOUND_ID = '1576315120273858602';
 
 let spamInterval = null;
 
